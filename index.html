@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Birthday Surprise</title>
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<style>
+  body, html {
+    margin: 0;
+    padding: 0;
+    font-family: 'Comic Sans MS', cursive, sans-serif;
+    text-align: center;
+    background: #fff0f5;
+    overflow: hidden;
+  }
+
+  /* Landing Page */
+  #landing {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    top: 0; left: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+    background-color: #ffe4e1;
+    cursor: pointer;
+    font-size: 4em;
+    color: #d63384;
+  }
+  #landing span { display: block; margin: 10px 0; }
+
+  /* Picture Page */
+  #pictures {
+    display: none;
+    flex-direction: column;
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    top:0; left:0;
+    background-color: #fff3f8;
+    justify-content: center;
+    align-items: center;
+  }
+  #pictures h2 { font-size: 2em; margin-bottom: 20px; }
+
+  /* Grid */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, 200px);
+    grid-gap: 20px;
+    justify-content: center;
+  }
+
+  /* Flip Card Styles */
+  .flip-card {
+    background-color: transparent;
+    width: 180px;
+    height: 180px;
+    perspective: 1000px;
+    cursor: pointer;
+  }
+
+  .flip-card-inner {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    text-align: center;
+    transition: transform 0.6s;
+    transform-style: preserve-3d;
+    border-radius: 15px;
+  }
+
+  .flip-card-front, .flip-card-back {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    backface-visibility: hidden;
+    border-radius: 15px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 1em;
+    padding: 10px;
+    box-sizing: border-box;
+  }
+
+  .flip-card-front img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 15px;
+    transition: transform 0.2s, box-shadow 0.3s;
+  }
+
+  .flip-card-front img:hover {
+    transform: scale(1.1);
+    box-shadow: 0 0 20px #ff69b4;
+    border: 3px solid #ff69b4;
+    border-radius: 50%;
+  }
+
+  .flip-card-back {
+    background-color: #ffe4e1;
+    color: #d63384;
+    transform: rotateY(180deg);
+    font-size: 0.9em;
+    text-align: center;
+  }
+
+  /* Sparkle Animation for Vivaan */
+  @keyframes sparkle {
+    0%, 100% { box-shadow: 0 0 5px #ff69b4; }
+    50% { box-shadow: 0 0 20px #ff69b4, 0 0 30px #ffb6c1; }
+  }
+  #vivaan-card { animation: sparkle 1.5s infinite alternate; }
+  #vivaan-card.clicked { animation: none; box-shadow: none; }
+
+  /* Floating Heart (larger + prepared for JS-driven free-floating) */
+  #heart {
+    display: none;
+    position: absolute;
+    width: 260px;
+    height: 260px;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    cursor: pointer;
+    z-index: 1000;
+    transition: transform 0.2s linear;
+    pointer-events: auto;
+  }
+
+  /* floating emoji container helper */
+  .floating {
+    position: absolute;
+    pointer-events: none;
+    user-select: none;
+    z-index: 900;
+  }
+
+  /* Cake Page (legacy block kept but hidden until heart click) */
+  #cake-page {
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    height:100%;
+    width:100%;
+    background:#fffacd;
+    position: absolute;
+    top:0; left:0;
+    z-index: 1000;
+  }
+  #cake-page h2 { font-size:2em; margin-bottom:20px; }
+  .fan {
+    margin:20px auto;
+    width:200px;
+    height:200px;
+    background:url('fan.png') no-repeat center/contain;
+    animation: spin 0.5s linear infinite;
+  }
+  @keyframes spin { from { transform:rotate(0deg); } to { transform:rotate(360deg); } }
+  .fan.stopped { animation-play-state: paused; }
+  .switch {
+    position:absolute;
+    right:20px;
+    top:50%;
+    transform:translateY(-50%);
+    padding:10px 20px;
+    background:#ff69b4;
+    color:#fff;
+    border:none;
+    border-radius:10px;
+    cursor:pointer;
+    font-size:1em;
+  }
+
+  /* ---------- FAN PAGE STYLES ---------- */
+  #fan-page {
+    display: none; /* important: hidden initially */
+    height: 100vh;
+    width: 100vw;
+    background: #fffbe6;
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 9999;
+    overflow: hidden;
+    text-align: center;
+    padding-top: 20px;
+    box-sizing: border-box;
+  }
+
+  .fan-plate {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 240px;
+    height: 30px;
+    background: radial-gradient(circle at 50% 50%, #fff,#f0f0f0);
+    border-radius: 50%;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+    z-index: 1000;
+  }
+
+  #fan-container {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    margin-top: 30px;
+    z-index: 1001;
+  }
+
+  .fan-svg {
+    width: 200px;
+    height: 200px;
+    transform-origin: 50% 50%;
+    animation: fan-spin 0.6s linear infinite; /* full speed */
+  }
+  @keyframes fan-spin {
+    from { transform: rotate(0deg); }
+    to   { transform: rotate(360deg); }
+  }
+
+  /* Switch button for fan page */
+  #switch {
+    position: absolute;
+    right: 36px;
+    top: 36px;
+    padding: 12px 18px;
+    font-size: 1rem;
+    background: #ffb6c1;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    z-index: 1002;
+  }
+
+  /* floating emoji container sits above main content */
+  #floating-container {
+    position:absolute;
+    top:0;
+    left:0;
+    width:100%;
+    height:100%;
+    pointer-events:none;
+    z-index: 800;
+  }
+
+  /* ---------- Fireworks canvas (insert right after #floating-container) ---------- */
+  #fireworks-canvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 50vh;       /* upper half only */
+    pointer-events: none;
+    z-index: 11150;     /* higher than blackout */
+    display: none;      /* shown when fireworks start */
+  }
+
+  /* ---------- BLACKOUT OVERLAY ---------- */
+  #blackout {
+    display: none;               /* hidden by default */
+    position: fixed;
+    inset: 0;                    /* top:0; right:0; bottom:0; left:0; */
+    background: #000;
+    z-index: 10000;              /* above everything */
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;        /* allow clicks to pass if needed (we'll enable when visible) */
+    flex-direction: column;
+  }
+
+  #blackout.visible {
+    display: flex;
+    pointer-events: auto;        /* intercept clicks while blackout is active */
+  }
+
+  #blackout .blackout-text {
+    color: #fff;
+    font-size: 2em;
+    text-align: center;
+    font-weight: 600;
+    padding: 10px 20px;
+    opacity: 0;
+    transition: opacity 0.4s ease;
+  }
+
+  /* when we want the text visible after 3s, we add class 'show-text' */
+  #blackout.show-text .blackout-text {
+    opacity: 1;
+  }
+
+  /* minimal family stage styles (uses a single family.png sliding in) */
+  #family-stage {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 11000;
+    pointer-events: none;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+  }
+  #family-photo {
+    max-width: 72%;
+    height: auto;
+    transform: translateX(-120%); /* start off left */
+    transition: transform 7s ease;
+    filter: brightness(1.2) saturate(.95); /* make lighter so visible on blackout */
+    pointer-events: none;
+  }
+  #family-stage.enter #family-photo {
+    transform: translateX(0);
+  }
+  #family-caption {
+    position: absolute;
+    top: 12vh;
+    left: 50%;
+    transform: translateX(-50%);
+    color: #fff;
+    font-size: 2.6rem;
+    opacity: 0;
+    transition: opacity 0.4s;
+    text-shadow: 0 8px 30px rgba(0,0,0,0.6);
+  }
+
+  /* flame overlay (absolute fixed layer we create in JS) */
+  .family-flame {
+    position: absolute;
+    width: 18px;
+    height: 28px;
+    border-radius: 50% 50% 40% 40%;
+    background: radial-gradient(circle at 40% 30%, rgba(255,230,140,1) 0%, rgba(255,160,64,1) 50%, rgba(255,100,50,0.95) 80%, transparent 100%);
+    box-shadow: 0 8px 20px rgba(255,140,30,0.6);
+    transform-origin: center bottom;
+    transition: transform 160ms linear, opacity 200ms linear;
+    opacity: 1;
+  }
+
+  /* final centered message (kept elsewhere or displayed later) */
+  #final-message {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 11160;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    flex-direction: column;
+    color: #fff;
+    text-align: center;
+  }
+  #final-message .line1 { font-size: 3.2rem; font-weight: 700; text-shadow: 0 8px 30px rgba(0,0,0,0.6); margin-bottom: 6px; }
+  #final-message .line2 { font-size: 2rem; font-family: "Brush Script MT","Lucida Handwriting",cursive; opacity: 0.95; text-shadow: 0 6px 20px rgba(0,0,0,0.6); }
+
+  /* fireworks layer (placeholder) */
+  #firework-layer { position: fixed; left:0; top:0; width:100%; height:55%; pointer-events:none; z-index:11100; }
+
+  /* responsive */
+  @media(max-width: 640px){
+    .grid { grid-template-columns: repeat(2,150px); }
+    .flip-card { width:150px; height:150px; }
+    #heart { width:220px; height:220px; }
+    #family-photo { max-width: 92%; }
+    #family-caption { font-size: 1.6rem; top: 8vh; }
+    #final-message .line1 { font-size: 2rem; }
+    #final-message .line2 { font-size: 1.2rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Buzzer Sound -->
+<audio id="buzzer-sound">
+  <source src="buzzer.mp3" type="audio/mpeg">
+</audio>
+
+<!-- Birthday Song: note we start play() on click to satisfy autoplay rules -->
+<audio id="birthday-song" loop preload="auto">
+  <source src="vivaan.mp3" type="audio/mpeg" />
+</audio>
+
+<!-- Family entrance song (plays when family enters) -->
+<audio id="family-song" preload="auto">
+  <source src="famil_entrance.mp3" type="audio/mpeg" />
+</audio>
+
+<!-- Landing Page -->
+<div id="landing" onclick="showPictures()">
+  <span>🎀💅 GUESS WHO JUST TURNED 22? 💖🌸</span>
+  <span>Click anywhere to find out! 🥳✨</span>
+</div>
+
+<!-- Picture Selection Page -->
+<div id="pictures">
+  <h2>Pick the birthday person! 🎉💖💝</h2>
+  <div class="grid">
+    <!-- Messi -->
+    <div class="flip-card" onclick="showMessage(this,'Messi')">
+      <div class="flip-card-inner">
+        <div class="flip-card-front"><img src="messi.jpg" alt="Messi"></div>
+        <div class="flip-card-back">Close! But Messi doesn't play for team Chota Bheem 😡</div>
+      </div>
+    </div>
+
+    <!-- Ranbir Kapoor -->
+    <div class="flip-card" onclick="showMessage(this,'Ranbir Kapoor')">
+      <div class="flip-card-inner">
+        <div class="flip-card-front"><img src="ranbir_kapoor.jpg" alt="Ranbir Kapoor"></div>
+        <div class="flip-card-back">Mr. Birthday is a bigger mama's boy 😭</div>
+      </div>
+    </div>
+
+    <!-- Seedhe Maut -->
+    <div class="flip-card" onclick="showMessage(this,'Seedhe Maut')">
+      <div class="flip-card-inner">
+        <div class="flip-card-front"><img src="seedhe_maut.jpg" alt="Seedhe Maut"></div>
+        <div class="flip-card-back">nki maa bhi yahan pe meherbaan hai bhai 😮‍💨</div>
+      </div>
+    </div>
+
+    <!-- Kr$na -->
+    <div class="flip-card" onclick="showMessage(this,'Kr$na')">
+      <div class="flip-card-inner">
+        <div class="flip-card-front"><img src="kr$na.jpg" alt="Kr$na"></div>
+        <div class="flip-card-back">Kr$na is dropping bars, not candles 😡</div>
+      </div>
+    </div>
+
+    <!-- Vivaan -->
+    <div class="flip-card" onclick="showMessage(this,'Vivaan')">
+      <div class="flip-card-inner" id="vivaan-card">
+        <div class="flip-card-front"><img src="vivaan.jpg" alt="Vivaan"></div>
+        <div class="flip-card-back">Yesssssss meriiii betiiiiii kaaaa birthdayyyyyy haiiiiii 🎉💖</div>
+      </div>
+    </div>
+
+    <!-- Samay Raina -->
+    <div class="flip-card" onclick="showMessage(this,'Samay Raina')">
+      <div class="flip-card-inner">
+        <div class="flip-card-front"><img src="samay_raina.jpg" alt="Samay Raina"></div>
+        <div class="flip-card-back">Mera wala zyada funny hai 😋</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Floating Heart (hidden until Vivaan flow) -->
+<img id="heart" src="heart.png" alt="Heart">
+
+<!-- Floating emojis container -->
+<div id="floating-container"></div>
+
+<!-- Fireworks canvas (insert right after #floating-container) -->
+<canvas id="fireworks-canvas" aria-hidden="true"></canvas>
+
+<!-- Cake Page (kept but not used if you prefer fan-page) -->
+<div id="cake-page">
+  <h2>Pankha band karde, main cake lati hoon.. 🎂🎉</h2>
+  <div class="fan" id="fan"></div>
+  <button class="switch" onclick="toggleFan()">Switch</button>
+</div>
+
+<!-- Fan Page (single block, hidden at load) -->
+<div id="fan-page" aria-hidden="true">
+  <div class="fan-plate" aria-hidden="true"></div>
+
+  <div id="fan-container" aria-hidden="true">
+    <svg class="fan-svg" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Ceiling fan">
+      <!-- hub -->
+      <circle cx="100" cy="100" r="14" fill="#222"/>
+      <circle cx="100" cy="100" r="8" fill="#fff"/>
+      <!-- blade 1 -->
+      <g transform="rotate(0 100 100)">
+        <path d="M100 100 L165 86 C170 84 176 92 171 99 L140 140 Z" fill="#333"/>
+      </g>
+      <!-- blade 2 -->
+      <g transform="rotate(120 100 100)">
+        <path d="M100 100 L165 86 C170 84 176 92 171 99 L140 140 Z" fill="#333"/>
+      </g>
+      <!-- blade 3 -->
+      <g transform="rotate(240 100 100)">
+        <path d="M100 100 L165 86 C170 84 176 92 171 99 L140 140 Z" fill="#333"/>
+      </g>
+    </svg>
+  </div>
+
+  <h1 style="margin-top:18px; color:#d63384; font-size:1.9em;">
+    Pankha band karde, main cake lati hoon.. 🎂🎉
+  </h1>
+
+  <button id="switch">OFF</button>
+</div>
+
+<!-- Blackout overlay (hidden until switch off) -->
+<div id="blackout" aria-hidden="true">
+  <div class="blackout-text">light hi chali gyi shayad 😞</div>
+</div>
+
+<!-- Family stage (single photo that slides in) -->
+<div id="family-stage" aria-hidden="true">
+  <img id="family-photo" src="family.png" alt="Family with cake">
+  <div id="family-caption"></div>
+</div>
+
+<!-- Fireworks layer (upper half) -->
+<div id="firework-layer" aria-hidden="true"></div>
+
+<!-- final message (hidden until fireworks) -->
+<div id="final-message" aria-hidden="true">
+  <div class="line1">happy birthday, Vivu❤️</div>
+  <div class="line2">You will always be my little babygirl</div>
+</div>
+
+<!-- Confetti Script -->
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+<script>
+  /* ---------- main behavior ---------- */
+  let emojiInterval = null;
+
+  function showPictures() {
+    document.getElementById('landing').style.display = 'none';
+    document.getElementById('pictures').style.display = 'flex';
+  }
+
+  // smooth floating heart movement
+  function startFloatingHeart(el) {
+    let x = (window.innerWidth - el.offsetWidth) / 2;
+    let y = (window.innerHeight - el.offsetHeight) / 2;
+    el.style.left = x + 'px';
+    el.style.top = y + 'px';
+
+    let tx = x, ty = y;
+    const k = 0.06;
+
+    function pickTarget() {
+      tx = Math.random() * (window.innerWidth - el.offsetWidth);
+      ty = Math.random() * (window.innerHeight - el.offsetHeight);
+      setTimeout(pickTarget, 1800 + Math.random() * 2200);
+    }
+    pickTarget();
+
+    let rafId;
+    function animate() {
+      x += (tx - x) * k;
+      y += (ty - y) * k;
+      el.style.left = x + 'px';
+      el.style.top = y + 'px';
+      rafId = requestAnimationFrame(animate);
+    }
+
+    if (!el.__floatingStarted) {
+      el.__floatingStarted = true;
+      animate();
+      el._stopFloating = () => {
+        cancelAnimationFrame(rafId);
+        el.__floatingStarted = false;
+      };
+    }
+  }
+
+  function createEmoji() {
+    const emojis = ['🎈','🎉','💖','🌸','🥰','💫'];
+    const emoji = document.createElement('div');
+    emoji.classList.add('floating');
+    emoji.style.fontSize = Math.random()*40 + 20 + 'px';
+    emoji.textContent = emojis[Math.floor(Math.random()*emojis.length)];
+    emoji.style.left = Math.random() * window.innerWidth + 'px';
+    emoji.style.top = Math.random() * window.innerHeight + 'px';
+    document.getElementById('floating-container').appendChild(emoji);
+
+    let dx = (Math.random() - 0.5) * 2;
+    let dy = (Math.random() - 0.5) * 2;
+    let opacity = 1;
+
+    const interval = setInterval(() => {
+      emoji.style.left = (parseFloat(emoji.style.left)+dx) + 'px';
+      emoji.style.top = (parseFloat(emoji.style.top)+dy) + 'px';
+      opacity -= 0.003;
+      emoji.style.opacity = opacity;
+      if(opacity <= 0) {
+        emoji.remove();
+        clearInterval(interval);
+      }
+    },16);
+  }
+
+  function showMessage(cardElement, person) {
+    const inner = cardElement.querySelector('.flip-card-inner');
+    inner.style.transform = "rotateY(180deg)";
+
+    if (person === 'Vivaan') {
+      // stop sparkle
+      document.getElementById('vivaan-card').classList.add('clicked');
+
+      // confetti
+      var duration = 3 * 1000;
+      var end = Date.now() + duration;
+      (function frame() {
+        confetti({ particleCount: 5, angle: 60, spread: 55, origin: { x: 0 } });
+        confetti({ particleCount: 5, angle: 120, spread: 55, origin: { x: 1 } });
+        if (Date.now() < end) requestAnimationFrame(frame);
+      }());
+
+      // To satisfy autoplay rules, call play() directly inside the click handler.
+      // We'll mute/unmute so the audible start occurs after 2s (user sees confetti).
+      const song = document.getElementById('birthday-song');
+      if (song) {
+        try {
+          song.muted = true;          // start muted so browser allows play
+          song.currentTime = 0;
+          song.play().catch(e => console.log('play() prevented:', e));
+        } catch (e) {
+          console.log('song play error', e);
+        }
+      }
+
+      // after 2s: unmute song and show floating heart + emojis
+      setTimeout(() => {
+        if (song) {
+          song.muted = false;
+          try { song.volume = 1.0; } catch (e) {}
+        }
+
+        // show heart
+        const heart = document.getElementById('heart');
+        heart.style.display = 'block';
+        startFloatingHeart(heart);
+
+        // spawn emojis
+        emojiInterval = setInterval(createEmoji, 1000);
+
+        // heart click behavior: pause song and open fan page
+        heart.onclick = function() {
+          if (song && !song.paused) song.pause();
+
+          // hide pictures and heart and floating emojis
+          document.getElementById('pictures').style.display = 'none';
+          heart.style.display = 'none';
+          clearInterval(emojiInterval);
+          const fc = document.getElementById('floating-container');
+          if (fc) fc.innerHTML = '';
+
+          // show the fan page (hidden by default)
+          document.getElementById('fan-page').style.display = 'block';
+        };
+
+      }, 2000);
+
+      return;
+    } else {
+      document.getElementById('buzzer-sound').currentTime = 0;
+      document.getElementById('buzzer-sound').play();
+      setTimeout(() => { inner.style.transform = "rotateY(0deg)"; }, 3000);
+    }
+  }
+
+  function toggleFan(){
+    const fan = document.getElementById('fan');
+    if (fan) fan.classList.toggle('stopped');
+  }
+
+  /* ---------- Fireworks canvas setup & engine ---------- */
+  let fwCanvas, fwCtx, fwAnimId, fwEndTime;
+  function setupFireworksCanvas(){
+    fwCanvas = document.getElementById('fireworks-canvas');
+    if(!fwCanvas) return;
+    function resize(){
+      fwCanvas.width = window.innerWidth;
+      fwCanvas.height = Math.min(window.innerHeight * 0.5, window.innerHeight);
+    }
+    resize();
+    window.addEventListener('resize', resize);
+    fwCtx = fwCanvas.getContext('2d');
+  }
+
+  function startFireworks(duration = 5000){
+    if(!fwCtx) { setupFireworksCanvas(); if(!fwCtx) return; }
+    fwCanvas.style.display = 'block';
+    fwEndTime = Date.now() + duration;
+    if(fwAnimId) cancelAnimationFrame(fwAnimId);
+    const particles = [];
+
+    function spawnBurst(){
+      const cx = Math.random() * fwCanvas.width;
+      const cy = Math.random() * (fwCanvas.height * 0.6);
+      const count = 30 + Math.round(Math.random()*40);
+      const hue = Math.floor(Math.random()*360);
+      for(let i=0;i<count;i++){
+        const angle = Math.random()*Math.PI*2;
+        const speed = (Math.random()*4 + 2) * (0.6 + Math.random());
+        particles.push({
+          x: cx, y: cy, vx: Math.cos(angle)*speed, vy: Math.sin(angle)*speed,
+          life: 60 + Math.random()*40, hue, alpha:1, size: 1 + Math.random()*3
+        });
+      }
+    }
+
+    spawnBurst();
+    let lastSpawn = Date.now();
+
+    function frame(){
+      fwCtx.clearRect(0,0,fwCanvas.width,fwCanvas.height);
+      if(Date.now() - lastSpawn > 350 + Math.random()*600){ spawnBurst(); lastSpawn = Date.now(); }
+      for(let i = particles.length -1; i>=0; i--){
+        const p = particles[i];
+        p.vy += 0.06;
+        p.x += p.vx;
+        p.y += p.vy;
+        p.life -= 1;
+        p.alpha = Math.max(0, p.life / 100);
+        fwCtx.beginPath();
+        fwCtx.fillStyle = `hsla(${p.hue}, 100%, 60%, ${p.alpha})`;
+        fwCtx.arc(p.x, p.y, p.size, 0, Math.PI*2);
+        fwCtx.fill();
+        if(p.life <= 0) particles.splice(i,1);
+      }
+      if(Date.now() < fwEndTime || particles.length>0){
+        fwAnimId = requestAnimationFrame(frame);
+      } else {
+        stopFireworks();
+      }
+    }
+    frame();
+  }
+
+  function stopFireworks(){
+    if(fwAnimId) cancelAnimationFrame(fwAnimId);
+    if(fwCanvas) fwCanvas.style.display = 'none';
+    if(fwCtx) fwCtx.clearRect(0,0,fwCanvas.width,fwCanvas.height);
+  }
+
+  /* helper: confetti burst wrapper */
+  function burstConfetti(duration = 2500){
+    const end = Date.now() + duration;
+    (function frame(){
+      confetti({ particleCount: 40, spread: 160, origin: { x: Math.random(), y: Math.random()*0.6 }});
+      confetti({ particleCount: 30, spread: 120, origin: { x: Math.random(), y: Math.random()*0.6 }});
+      if(Date.now() < end) requestAnimationFrame(frame);
+    }());
+  }
+
+  /* ---------- show small flame overlays positioned over family image ---------- */
+  function showFlamesOnFamily() {
+    const photo = document.getElementById('family-photo');
+    if (!photo) return;
+    // remove existing
+    let existing = document.getElementById('family-flame-layer');
+    if (existing) existing.remove();
+
+    const rect = photo.getBoundingClientRect();
+    const layer = document.createElement('div');
+    layer.id = 'family-flame-layer';
+    layer.style.position = 'fixed';
+    layer.style.left = rect.left + 'px';
+    layer.style.top = rect.top + 'px';
+    layer.style.width = rect.width + 'px';
+    layer.style.height = rect.height + 'px';
+    layer.style.pointerEvents = 'none';
+    layer.style.zIndex = 11120;
+    document.body.appendChild(layer);
+
+    const candleCount = 4; // adjust if cake has different number
+    for (let i = 0; i < candleCount; i++) {
+      const f = document.createElement('div');
+      f.className = 'family-flame';
+      f.style.left = (20 + (i/(candleCount-1))*60) + '%';
+      f.style.top = '20%';
+      f.style.transform = 'translate(-50%,-100%) scale(1)';
+      f.style.opacity = '1';
+      // small flicker
+      (function flicker(el){
+        let on = true;
+        el._fInt = setInterval(()=> {
+          el.style.transform = on ? 'translate(-50%,-110%) scale(1.08)' : 'translate(-50%,-100%) scale(0.95)';
+          on = !on;
+        }, 220 + Math.random()*180);
+      })(f);
+      layer.appendChild(f);
+    }
+  }
+
+  /* remove flame overlay (fade & remove) */
+  function removeFlameOverlay(){
+    const flameLayer = document.getElementById('family-flame-layer');
+    if (!flameLayer) return;
+    const flames = Array.from(flameLayer.querySelectorAll('.family-flame'));
+    flames.forEach((el, idx) => {
+      // stop flicker interval if present
+      if(el._fInt) clearInterval(el._fInt);
+      setTimeout(()=> {
+        el.style.transition = 'opacity 700ms ease, transform 700ms ease';
+        el.style.opacity = '0';
+        el.style.transform += ' translateY(-10px) scale(0.7)';
+      }, idx*80);
+    });
+    setTimeout(()=> { if(flameLayer) flameLayer.remove(); }, 900);
+  }
+
+  /* ---------- Fan page switch logic (integrated) ---------- */
+  function setupFanSwitch() {
+    const fanSwitch = document.getElementById('switch');
+    const fanSvg = document.querySelector('.fan-svg');
+    const blackout = document.getElementById('blackout');
+    const familyStage = document.getElementById('family-stage');
+    const familyPhoto = document.getElementById('family-photo');
+    const familyCaption = document.getElementById('family-caption');
+    const familySong = document.getElementById('family-song');
+
+    if (!fanSwitch || !fanSvg || !blackout) return;
+
+    fanSwitch.textContent = 'OFF';
+    let blackoutTimer = null;
+
+    fanSwitch.addEventListener('click', () => {
+      const isPaused = getComputedStyle(fanSvg).animationPlayState === 'paused' || fanSvg.style.animationPlayState === 'paused';
+
+      if (isPaused) {
+        // TURN FAN ON: resume
+        fanSvg.style.animationPlayState = 'running';
+        fanSwitch.textContent = 'OFF';
+        if (blackout.classList.contains('visible')) {
+          blackout.classList.remove('show-text');
+          blackout.classList.remove('visible');
+        }
+        if (blackoutTimer) { clearTimeout(blackoutTimer); blackoutTimer = null; }
+      } else {
+        // TURN FAN OFF: pause & show blackout immediately
+        fanSvg.style.animationPlayState = 'paused';
+        fanSwitch.textContent = 'ON';
+        blackout.classList.add('visible');
+        blackout.classList.remove('show-text');
+
+        // after 3 seconds, reveal the text
+        blackoutTimer = setTimeout(() => {
+          blackout.classList.add('show-text');
+
+          // after the text is visible for 3s, hide the text and trigger family entrance
+          setTimeout(() => {
+            blackout.classList.remove('show-text');
+
+            // show SURPRISE transient
+            const surprise = document.createElement('div');
+            surprise.textContent = 'SURPRISE';
+            surprise.style.position = 'fixed';
+            surprise.style.inset = '0';
+            surprise.style.display = 'flex';
+            surprise.style.alignItems = 'center';
+            surprise.style.justifyContent = 'center';
+            surprise.style.fontSize = '5rem';
+            surprise.style.color = '#fff';
+            surprise.style.zIndex = 11050;
+            surprise.style.textShadow = '0 8px 30px rgba(0,0,0,.6)';
+            document.body.appendChild(surprise);
+            setTimeout(()=> { surprise.style.transition = 'opacity .4s'; surprise.style.opacity = 0; setTimeout(()=> surprise.remove(), 500); }, 900);
+
+            // show family stage and slide image in from left for 7s
+            if (familyStage && familyPhoto) {
+              familyStage.style.display = 'flex';
+              // ensure reflow
+              void familyPhoto.offsetWidth;
+              // play family entrance song
+              if (familySong) {
+                try { familySong.currentTime = 0; familySong.play().catch(()=>{}); } catch(e){}
+              }
+              familyStage.classList.add('enter');
+
+              // When photo is centered (after 7s)
+              setTimeout(() => {
+                // show candle flames overlay on family image
+                showFlamesOnFamily();
+
+                // show "Make a wish"
+                familyCaption.textContent = 'Make a wish';
+                familyCaption.style.opacity = '1';
+
+                // after 5s change to "Blow 💨"
+                setTimeout(() => {
+                  familyCaption.textContent = 'Blow 💨';
+
+                  // after 1s extinguish candles and fire fireworks
+                  setTimeout(() => {
+                    // extinguish flames (remove overlay)
+                    removeFlameOverlay();
+
+                    // small confetti burst
+                    burstConfetti(3000);
+                    // start canvas fireworks for upper half
+                    startFireworks(5000);
+
+                    // show final message during fireworks
+                    const final = document.getElementById('final-message');
+                    final.style.display = 'flex';
+
+                    // keep final message visible while fireworks play, then fade
+                    setTimeout(()=> {
+                      final.style.transition = 'opacity 900ms ease';
+                      final.style.opacity = '0';
+                      setTimeout(()=> { final.style.display = 'none'; final.style.opacity = '1'; }, 1000);
+                    }, 6500);
+
+                    // keep familySong playing (per request)
+                  }, 1000);
+
+                }, 5000);
+
+              }, 7000);
+
+              // hide family stage after some time (still keep blackout visible)
+              setTimeout(() => {
+                familyStage.style.display = 'none';
+              }, 12000);
+            }
+
+            blackoutTimer = null;
+          }, 3000);
+
+        }, 3000);
+      }
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    // ensure fan page controls wired after DOM ready
+    setupFanSwitch();
+    // prepare fireworks canvas (size)
+    setupFireworksCanvas();
+  });
+</script>
+</body>
+</html>
